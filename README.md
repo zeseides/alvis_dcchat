@@ -14,6 +14,7 @@
 - 玩家在遊戲內無法 @everyone 或 @身分組
 - 不需要另外架機器人程式,Discord 連線直接跑在 FXServer 裡
 - 自動檢查新版本,有更新時在伺服器控制台提醒並附上更新說明
+- (選用,ESX)Discord 身分組與遊戲職業雙向同步,並自動加上暱稱前綴
 
 ### 畫面示意
 
@@ -80,7 +81,30 @@ token 和 webhook 等同密碼,請不要上傳到公開的 git 或分享給別�
 | `Cooldown` | 發言冷卻秒數,遊戲和 Discord 兩邊各自計算,`0` 關閉 |
 | `Presence` / `PresenceText` / `PresenceInterval` | 機器人狀態顯示在線人數(例如「在線 12/48」)與更新間隔秒數 |
 | `UpdateCheck` / `UpdateCheckHours` | 啟動時和每隔幾小時檢查 GitHub 有沒有新版本,有的話在控制台提醒 |
+| `RoleSync` | Discord 身分組與 ESX 職業雙向同步,預設關閉(見下方) |
 | `Messages` | 所有提示文字,可自行翻譯 |
+
+### 身分組同步(RoleSync)
+
+需要 ESX。開啟後:
+
+- Discord 身分組變了,遊戲職業跟著改,例如給「市民」身分組 → 遊戲職業變成 `unemployed`
+- 遊戲裡換職業,Discord 身分組跟著改,暱稱前綴也一起換,例如升成 `police` → 拿到「警政署」身分組,暱稱變成 `[警政署] 名字`
+- 職業沒有在對照表裡時,拿掉對照表中的身分組和前綴
+
+```lua
+Config.RoleSync = {
+    Enabled = true,
+    OnJoin = 'discord',          -- 進服時兩邊不一致以哪邊為準:'discord' 或 'game'
+    NickFormat = '[%s] %s',      -- '' = 不改暱稱
+    Jobs = {
+        { job = 'police', grade = 0, role = '身分組 ID', prefix = '警政署' },
+        { job = 'unemployed', grade = 0, role = '身分組 ID', prefix = '市民' },
+    },
+}
+```
+
+機器人要有「管理身分組」和「管理暱稱」權限,機器人的身分組要排在對照表裡所有身分組上面。群組擁有者的暱稱 Discord 不允許機器人修改,只會同步身分組。身分組 ID 在 Discord 開啟開發者模式後,對身分組按右鍵「複製身分組 ID」。
 
 ## 搭配既有聊天插件(external 模式)
 
@@ -128,7 +152,7 @@ MIT License,可自由使用、修改、再發布,請保留作者標示。
 
 ## English
 
-Bridges in-game chat with a Discord channel. Game messages are posted through a webhook with each player's own Discord name and avatar; Discord messages show up in game with avatar, custom emoji, stickers and images. Forces Discord linking on connect, optionally locks one license to one Discord account, syncs Discord timeouts to in-game chat, has an optional chat cooldown shows the online player count as the bot's status, and checks GitHub releases for updates (console notice, `Config.UpdateCheck`). The Discord gateway runs inside FXServer (Node 22), no external bot process.
+Bridges in-game chat with a Discord channel. Game messages are posted through a webhook with each player's own Discord name and avatar; Discord messages show up in game with avatar, custom emoji, stickers and images. Forces Discord linking on connect, optionally locks one license to one Discord account, syncs Discord timeouts to in-game chat, has an optional chat cooldown shows the online player count as the bot's status, checks GitHub releases for updates (console notice, `Config.UpdateCheck`), and can optionally sync Discord roles and nickname prefixes with ESX jobs both ways (`Config.RoleSync`, needs Manage Roles and Manage Nicknames). The Discord gateway runs inside FXServer (Node 22), no external bot process.
 
 Setup: create a bot with Server Members and Message Content intents, invite it, create a webhook in the channel, then add to `server.cfg`:
 

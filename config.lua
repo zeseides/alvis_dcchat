@@ -34,6 +34,24 @@ Config.PresenceInterval = 60
 Config.UpdateCheck = true
 Config.UpdateCheckHours = 6
 
+-- Discord 身分組 <-> 遊戲職業同步(需要 ESX)
+-- Discord 身分組變了 -> 遊戲職業跟著改;遊戲裡換職業 -> Discord 身分組和暱稱前綴跟著改
+-- 機器人需要「管理身分組」「管理暱稱」權限,而且機器人的身分組要排在下面這些身分組上面
+-- 群組擁有者的暱稱 Discord 不允許機器人修改,只會同步身分組
+Config.RoleSync = {
+    Enabled = false,
+    -- 玩家進服時兩邊不一致以哪邊為準: 'discord' 有對應身分組就改遊戲職業 / 'game' 一律依遊戲職業改 Discord
+    OnJoin = 'discord',
+    -- 暱稱格式,%s 依序為前綴、原本的名字。'' = 不改暱稱
+    NickFormat = '[%s] %s',
+    -- 由上往下比對,同時有多個對應身分組時取最上面那個,所以高階職業放上面
+    -- grade 是從 Discord 同步到遊戲時給的職級,玩家本來就是這個職業時不會動他的職級
+    Jobs = {
+        -- { job = 'police', grade = 0, role = '123456789012345678', prefix = '警政署' },
+        -- { job = 'unemployed', grade = 0, role = '123456789012345678', prefix = '市民' },
+    },
+}
+
 Config.Messages = {
     checking = '正在確認 Discord 綁定...',
     noLicense = '無法取得你的 Rockstar 授權,請重新啟動 FiveM',
