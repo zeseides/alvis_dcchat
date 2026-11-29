@@ -98,11 +98,17 @@ Config.RoleSync = {
     OnJoin = 'discord',          -- 進服時兩邊不一致以哪邊為準:'discord' 或 'game'
     NickFormat = '[%s] %s',      -- '' = 不改暱稱
     Jobs = {
-        { job = 'police', grade = 0, role = '身分組 ID', prefix = '警政署' },
-        { job = 'unemployed', grade = 0, role = '身分組 ID', prefix = '市民' },
+        { job = 'police', grade = 4, role = '身分組 ID', prefix = '局長' },
+        { job = 'police', role = '身分組 ID', prefix = '警政署' },
+        { job = 'unemployed', role = '身分組 ID', prefix = '市民' },
     },
 }
 ```
+
+- 有寫 `grade` 的項目只對應那個職級,沒寫的對應該職業所有職級,有寫 `grade` 的優先
+- 玩家同時有多個對應身分組時取最上面那個,高階的放上面
+
+**一鍵建立身分組**:在伺服器控制台輸入 `dcroles`,會依 ESX 的職業自動在 Discord 建立身分組(名稱就是職業的 `name`,已經有同名身分組的直接沿用)。輸入 `dcroles grades` 則是每個職級各建一個(`職業-職級name`)。完成後控制台會印出可以直接貼進 `Jobs` 的內容,含身分組 ID。這個指令在 `Enabled = false` 時也能用。
 
 機器人要有「管理身分組」和「管理暱稱」權限,機器人的身分組要排在對照表裡所有身分組上面。群組擁有者的暱稱 Discord 不允許機器人修改,只會同步身分組。身分組 ID 在 Discord 開啟開發者模式後,對身分組按右鍵「複製身分組 ID」。
 
@@ -136,6 +142,8 @@ dc:relay(source, message)
 
 `dcunlink <license 或 discord id>`:解除綁定(只能在伺服器主控台使用)。玩家換 Discord 帳號時用。
 
+`dcroles` / `dcroles grades`:依 ESX 職業(或每個職級)建立 Discord 身分組,並印出 `Config.RoleSync.Jobs` 內容(只能在伺服器主控台使用)。
+
 ## 常見問題
 
 - **玩家說有開 Discord 還是進不去**:要用 Discord 桌面版,開著的情況下重新啟動 FiveM。FiveM 設定裡也可以手動連結
@@ -152,7 +160,7 @@ MIT License,可自由使用、修改、再發布,請保留作者標示。
 
 ## English
 
-Bridges in-game chat with a Discord channel. Game messages are posted through a webhook with each player's own Discord name and avatar; Discord messages show up in game with avatar, custom emoji, stickers and images. Forces Discord linking on connect, optionally locks one license to one Discord account, syncs Discord timeouts to in-game chat, has an optional chat cooldown shows the online player count as the bot's status, checks GitHub releases for updates (console notice, `Config.UpdateCheck`), and can optionally sync Discord roles and nickname prefixes with ESX jobs both ways (`Config.RoleSync`, needs Manage Roles and Manage Nicknames). The Discord gateway runs inside FXServer (Node 22), no external bot process.
+Bridges in-game chat with a Discord channel. Game messages are posted through a webhook with each player's own Discord name and avatar; Discord messages show up in game with avatar, custom emoji, stickers and images. Forces Discord linking on connect, optionally locks one license to one Discord account, syncs Discord timeouts to in-game chat, has an optional chat cooldown shows the online player count as the bot's status, checks GitHub releases for updates (console notice, `Config.UpdateCheck`), and can optionally sync Discord roles and nickname prefixes with ESX jobs both ways (`Config.RoleSync`, per job or per grade, needs Manage Roles and Manage Nicknames). Console command `dcroles` (or `dcroles grades`) creates a Discord role for every ESX job (or grade) and prints a ready-to-paste `Jobs` table. The Discord gateway runs inside FXServer (Node 22), no external bot process.
 
 Setup: create a bot with Server Members and Message Content intents, invite it, create a webhook in the channel, then add to `server.cfg`:
 

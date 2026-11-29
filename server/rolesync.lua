@@ -1,5 +1,4 @@
-local RS = Config.RoleSync
-if type(RS) ~= 'table' or not RS.Enabled then return end
+local RS = type(Config.RoleSync) == 'table' and Config.RoleSync or {}
 
 local TOKEN = GetConvar('dcchat_token', '')
 local API = 'https://discord.com/api/v10'
@@ -7,8 +6,6 @@ local NICK_MAX = 32
 local guild = ''
 local busy = {}
 local ESX
-
-if TOKEN == '' then return end
 
 local function esx()
     if ESX then return ESX end
@@ -47,9 +44,13 @@ local function srcOf(discordId)
     end
 end
 
-local function byJob(name)
+local function byJob(name, grade)
+    grade = tonumber(grade)
     for _, e in ipairs(RS.Jobs or {}) do
-        if e.job == name then return e end
+        if e.job == name and e.grade ~= nil and tonumber(e.grade) == grade then return e end
+    end
+    for _, e in ipairs(RS.Jobs or {}) do
+        if e.job == name and e.grade == nil then return e end
     end
 end
 
@@ -131,7 +132,9 @@ local function pushToDiscord(id, member, entry)
 end
 
 local function pullToGame(xPlayer, entry)
-    if entry and xPlayer.job and xPlayer.job.name ~= entry.job then
+    if not entry or not xPlayer.job then return false end
+    local wrongGrade = entry.grade ~= nil and tonumber(xPlayer.job.grade) ~= tonumber(entry.grade)
+    if xPlayer.job.name ~= entry.job or wrongGrade then
         xPlayer.setJob(entry.job, entry.grade or 0)
         return true
     end
@@ -147,11 +150,76 @@ local function syncJoin(src)
     if not member then return end
     local entry = byRoles(member.roles)
     if RS.OnJoin == 'discord' and pullToGame(xPlayer, entry) then return end
-    pushToDiscord(id, member, byJob(xPlayer.job and xPlayer.job.name))
+    pushToDiscord(id, member, byJob(xPlayer.job and xPlayer.job.name, xPlayer.job and xPlayer.job.grade))
 end
+
+local function sortedJobs(jobs)
+    local list = {}
+    for _, job in pairs(jobs) do list[#list + 1] = job end
+    table.sort(list, function(a, b) return a.name < b.name end)
+    return list
+end
+
+local function sortedGrades(job)
+    local list = {}
+    for _, g in pairs(job.grades or {}) do list[#list + 1] = g end
+    table.sort(list, function(a, b) return (tonumber(b.grade) or 0) < (tonumber(a.grade) or 0) end)
+    return list
+end
+
+local function createRoles(withGrades)
+    local E = esx()
+    if not E then return print('[alvis_dcchat] dcroles needs es_extended') end
+    if guild == '' then return print('[alvis_dcchat] dcroles: Discord is not connected yet, check dcchat_token and dcchat_webhook') end
+    local r = request('GET', ('/guilds/%s/roles'):format(guild))
+    if r.status ~= 200 or type(r.data) ~= 'table' then
+        return print(('[alvis_dcchat] dcroles: could not read Discord roles (HTTP %s)'):format(r.status))
+    end
+    local existing = {}
+    for _, role in ipairs(r.data) do existing[role.name] = role.id end
+
+    local made, lines = 0, {}
+    local function ensure(name)
+        if existing[name] then return existing[name] end
+        local c = request('POST', ('/guilds/%s/roles'):format(guild), { name = name, mentionable = false, hoist = false })
+        if c.status ~= 200 or not c.data then
+            print(('[alvis_dcchat] dcroles: could not create "%s" (HTTP %s), the bot needs Manage Roles'):format(name, c.status))
+            return nil
+        end
+        existing[name] = c.data.id
+        made = made + 1
+        return c.data.id
+    end
+
+    for _, job in ipairs(sortedJobs(E.GetJobs())) do
+        if withGrades then
+            for _, g in ipairs(sortedGrades(job)) do
+                local id = ensure(('%s-%s'):format(job.name, g.name))
+                if id then lines[#lines + 1] = ("    { job = '%s', grade = %s, role = '%s', prefix = '%s' },"):format(job.name, g.grade, id, g.label or g.name) end
+            end
+        else
+            local id = ensure(job.name)
+            if id then lines[#lines + 1] = ("    { job = '%s', role = '%s', prefix = '%s' },"):format(job.name, id, job.label or job.name) end
+        end
+    end
+
+    print(('[alvis_dcchat] dcroles: created %d role(s). Paste into Config.RoleSync.Jobs and reorder (top wins):'):format(made))
+    print('Jobs = {\n' .. table.concat(lines, '\n') .. '\n},')
+end
+
+RegisterCommand('dcroles', function(src, args)
+    if src ~= 0 then return end
+    if TOKEN == '' then return print('[alvis_dcchat] dcroles: dcchat_token is not set') end
+    CreateThread(function() createRoles(args[1] == 'grades') end)
+end, true)
 
 AddEventHandler('alvis_dcchat:config', function(g)
     guild = tostring(g or '')
+end)
+
+if not RS.Enabled or TOKEN == '' then return end
+
+AddEventHandler('alvis_dcchat:config', function()
     CreateThread(function()
         if not esx() then return print('[alvis_dcchat] role sync needs es_extended, feature disabled') end
         for _, s in ipairs(GetPlayers()) do
@@ -170,7 +238,7 @@ AddEventHandler('esx:setJob', function(src, job)
     if not id or guild == '' then return end
     CreateThread(function()
         local member = fetchMember(id)
-        if member then pushToDiscord(id, member, byJob(job and job.name)) end
+        if member then pushToDiscord(id, member, byJob(job and job.name, job and job.grade)) end
     end)
 end)
 

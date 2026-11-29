@@ -44,11 +44,15 @@ Config.RoleSync = {
     OnJoin = 'discord',
     -- 暱稱格式,%s 依序為前綴、原本的名字。'' = 不改暱稱
     NickFormat = '[%s] %s',
-    -- 由上往下比對,同時有多個對應身分組時取最上面那個,所以高階職業放上面
-    -- grade 是從 Discord 同步到遊戲時給的職級,玩家本來就是這個職業時不會動他的職級
+    -- 玩家同時有多個對應身分組時取最上面那個,所以高階的放上面
+    -- 有寫 grade:只對應這個職級,從 Discord 同步時給這個職級
+    -- 沒寫 grade:對應這個職業的所有職級(有寫 grade 的優先),從 Discord 同步時本來就是這個職業就不動職級,否則給 0 級
+    -- 控制台輸入 dcroles 依遊戲職業自動建立 Discord 身分組(名稱 = 職業 name),dcroles grades 每個職級各建一個
+    -- 建好會在控制台印出可以直接貼進來的 Jobs 內容
     Jobs = {
-        -- { job = 'police', grade = 0, role = '123456789012345678', prefix = '警政署' },
-        -- { job = 'unemployed', grade = 0, role = '123456789012345678', prefix = '市民' },
+        -- { job = 'police', grade = 4, role = '123456789012345678', prefix = '局長' },
+        -- { job = 'police', role = '123456789012345678', prefix = '警政署' },
+        -- { job = 'unemployed', role = '123456789012345678', prefix = '市民' },
     },
 }
 
