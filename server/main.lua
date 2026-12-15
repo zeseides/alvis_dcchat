@@ -125,12 +125,15 @@ AddEventHandler('playerConnecting', function(_, _, deferrals)
     if not Config.LockAccount then return deferrals.done() end
     if not license then return deferrals.done(M.noLicense) end
     local rows = MySQL.query.await('SELECT license, discord FROM alvis_dcchat_link WHERE license = ? OR discord = ?', { license, discord }) or {}
+    local mine
     for _, row in ipairs(rows) do
         if row.license == license and row.discord ~= discord then return deferrals.done(M.licenseTaken) end
-        if row.discord == discord and row.license ~= license then return deferrals.done(M.discordTaken) end
+        if row.discord == discord then mine = row end
     end
-    if #rows == 0 then
+    if not mine then
         MySQL.insert.await('INSERT INTO alvis_dcchat_link (license, discord) VALUES (?, ?)', { license, discord })
+    elseif mine.license ~= license then
+        MySQL.update.await('UPDATE alvis_dcchat_link SET license = ? WHERE discord = ?', { license, discord })
     end
     deferrals.done()
 end)

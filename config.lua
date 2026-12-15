@@ -35,6 +35,13 @@ Config.UpdateCheck = true
 Config.UpdateCheckHours = 6
 
 -- Discord 身分組 <-> 遊戲職業同步(需要 ESX)
+-- Discord 暱稱強制等於遊戲角色名(姓 名):選角/建角時改,玩家在 Discord 自己改會被改回來
+-- 機器人需要「管理暱稱」權限,身分組要排在一般成員上面;群組擁有者的暱稱 Discord 不允許機器人改
+-- 開啟時 RoleSync 不會再動暱稱(只同步身分組)
+Config.NickSync = {
+    Enabled = false,
+}
+
 -- Discord 身分組變了 -> 遊戲職業跟著改;遊戲裡換職業 -> Discord 身分組和暱稱前綴跟著改
 -- 機器人需要「管理身分組」「管理暱稱」權限,而且機器人的身分組要排在下面這些身分組上面
 -- 群組擁有者的暱稱 Discord 不允許機器人修改,只會同步身分組

@@ -68,6 +68,8 @@ function dispatch(t, d) {
         relay({ ...p.msg, embeds: d.embeds });
     } else if (t === 'GUILD_MEMBER_UPDATE') {
         emit('alvis_dcchat:member', d);
+    } else if (t === 'INTERACTION_CREATE') {
+        emit('alvis_dcchat:interaction', d);
     }
 }
 

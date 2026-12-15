@@ -15,6 +15,7 @@
 - 不需要另外架機器人程式,Discord 連線直接跑在 FXServer 裡
 - 自動檢查新版本,有更新時在伺服器控制台提醒並附上更新說明
 - (選用,ESX)Discord 身分組與遊戲職業雙向同步,並自動加上暱稱前綴
+- (選用,ESX)Discord 暱稱強制等於遊戲角色名
 
 ### 畫面示意
 
@@ -72,7 +73,7 @@ token 和 webhook 等同密碼,請不要上傳到公開的 git 或分享給別�
 | 設定 | 說明 |
 |---|---|
 | `RequireDiscord` | 沒有連結 Discord 的玩家無法進服 |
-| `LockAccount` | 一個遊戲帳號只能綁一個 Discord,反之亦然 |
+| `LockAccount` | 一個遊戲帳號只能綁一個 Discord。同一個 Discord 換新的遊戲帳號會自動更新綁定;同一個遊戲帳號換別的 Discord 會被擋下 |
 | `ChatMode` | `builtin`:插件自己處理一般聊天。`external`:你已有聊天插件,改用 export 串接(見下方) |
 | `InGameName` | builtin 模式下遊戲內顯示的名字:`game` 或 `discord` |
 | `MuteSync` | Discord 禁言同步到遊戲 |
@@ -82,6 +83,7 @@ token 和 webhook 等同密碼,請不要上傳到公開的 git 或分享給別�
 | `Presence` / `PresenceText` / `PresenceInterval` | 機器人狀態顯示在線人數(例如「在線 12/48」)與更新間隔秒數 |
 | `UpdateCheck` / `UpdateCheckHours` | 啟動時和每隔幾小時檢查 GitHub 有沒有新版本,有的話在控制台提醒 |
 | `RoleSync` | Discord 身分組與 ESX 職業雙向同步,預設關閉(見下方) |
+| `NickSync` | Discord 暱稱強制等於遊戲角色名,預設關閉(見下方) |
 | `Messages` | 所有提示文字,可自行翻譯 |
 
 ### 身分組同步(RoleSync)
@@ -112,6 +114,23 @@ Config.RoleSync = {
 
 機器人要有「管理身分組」和「管理暱稱」權限,機器人的身分組要排在對照表裡所有身分組上面。群組擁有者的暱稱 Discord 不允許機器人修改,只會同步身分組。身分組 ID 在 Discord 開啟開發者模式後,對身分組按右鍵「複製身分組 ID」。
 
+### 暱稱同步(NickSync)
+
+需要 ESX(esx_identity 的角色姓名)。開啟後:
+
+- 玩家選角或建立角色時,機器人把他在群組裡的暱稱改成角色名(`名 姓`)
+- 玩家在 Discord 自己改暱稱,機器人會改回角色名
+- 角色名記在 `alvis_dcchat_link.nick`,玩家離線時改暱稱一樣會被改回
+- 開啟時 RoleSync 只同步身分組,不再加暱稱前綴
+
+```lua
+Config.NickSync = {
+    Enabled = true,
+}
+```
+
+機器人要有「管理暱稱」權限,身分組要排在一般成員上面。群組擁有者的暱稱 Discord 不允許機器人修改。
+
 ## 搭配既有聊天插件(external 模式)
 
 如果你的伺服器已經有自訂聊天插件(例如 rpchat),把 `Config.ChatMode` 設成 `external`,然後在該插件送出一般聊天的地方呼叫:
@@ -140,7 +159,7 @@ dc:relay(source, message)
 
 ## 管理指令
 
-`dcunlink <license 或 discord id>`:解除綁定(只能在伺服器主控台使用)。玩家換 Discord 帳號時用。
+`dcunlink <license 或 discord id>`:解除綁定(只能在伺服器主控台使用)。玩家要換 Discord 帳號時用;換遊戲帳號不需要,會自動更新。
 
 `dcroles` / `dcroles grades`:依 ESX 職業(或每個職級)建立 Discord 身分組,並印出 `Config.RoleSync.Jobs` 內容(只能在伺服器主控台使用)。
 
@@ -160,7 +179,7 @@ MIT License,可自由使用、修改、再發布,請保留作者標示。
 
 ## English
 
-Bridges in-game chat with a Discord channel. Game messages are posted through a webhook with each player's own Discord name and avatar; Discord messages show up in game with avatar, custom emoji, stickers and images. Forces Discord linking on connect, optionally locks one license to one Discord account, syncs Discord timeouts to in-game chat, has an optional chat cooldown shows the online player count as the bot's status, checks GitHub releases for updates (console notice, `Config.UpdateCheck`), and can optionally sync Discord roles and nickname prefixes with ESX jobs both ways (`Config.RoleSync`, per job or per grade, needs Manage Roles and Manage Nicknames). Console command `dcroles` (or `dcroles grades`) creates a Discord role for every ESX job (or grade) and prints a ready-to-paste `Jobs` table. The Discord gateway runs inside FXServer (Node 22), no external bot process.
+Bridges in-game chat with a Discord channel. Game messages are posted through a webhook with each player's own Discord name and avatar; Discord messages show up in game with avatar, custom emoji, stickers and images. Forces Discord linking on connect, optionally locks one license to one Discord account (a Discord moving to a new license is re-linked automatically, a license showing up with another Discord is refused), syncs Discord timeouts to in-game chat, has an optional chat cooldown shows the online player count as the bot's status, checks GitHub releases for updates (console notice, `Config.UpdateCheck`), and can optionally sync Discord roles and nickname prefixes with ESX jobs both ways (`Config.RoleSync`, per job or per grade, needs Manage Roles and Manage Nicknames). Optional `Config.NickSync` forces each member's guild nickname to their ESX character name and reverts manual changes. Console command `dcroles` (or `dcroles grades`) creates a Discord role for every ESX job (or grade) and prints a ready-to-paste `Jobs` table. The Discord gateway runs inside FXServer (Node 22), no external bot process.
 
 Setup: create a bot with Server Members and Message Content intents, invite it, create a webhook in the channel, then add to `server.cfg`:
 

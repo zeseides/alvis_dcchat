@@ -63,6 +63,7 @@ local function byRoles(roles)
 end
 
 local function nickOn()
+    if type(Config.NickSync) == 'table' and Config.NickSync.Enabled then return false end
     return type(RS.NickFormat) == 'string' and RS.NickFormat ~= ''
 end
 
